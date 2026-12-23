@@ -452,7 +452,7 @@ fun RootineAppScaffold(
             onSelectLanguage = { lang ->
                 showLanguageSheet = false
                 viewModel.updateLanguageCode(lang.code)
-                viewModel.postMessage("${lang.flag} ${lang.nativeName}")
+                viewModel.postMessage(lang.nativeName)
             },
             onDismiss = { showLanguageSheet = false }
         )

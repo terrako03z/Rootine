@@ -232,29 +232,29 @@ jobs:
           if [ "$USE_RELEASE" = "true" ]; then
             echo "Building signed release APK..."
             $GRADLE_CMD :app:assembleRelease --no-daemon --stacktrace
-            cp app/build/outputs/apk/release/app-release.apk Rootine-android15.apk
+            cp app/build/outputs/apk/release/app-release.apk Rootine.apk
             echo "apk_variant=release" >> "$GITHUB_OUTPUT"
           else
             echo "Building signed debug APK (persistent keystore)..."
             $GRADLE_CMD :app:assembleDebug --no-daemon --stacktrace
-            cp app/build/outputs/apk/debug/app-debug.apk Rootine-android15.apk
+            cp app/build/outputs/apk/debug/app-debug.apk Rootine.apk
             echo "apk_variant=debug" >> "$GITHUB_OUTPUT"
           fi
-          ls -lh Rootine-android15.apk
+          ls -lh Rootine.apk
 
       - name: Verify APK signature fingerprint
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n1 || true)
           if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs Rootine-android15.apk | grep -E 'Signer #1|SHA-256' || true
+            "$APKSIGNER" verify --print-certs Rootine.apk | grep -E 'Signer #1|SHA-256' || true
           fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Rootine-android15-${{ steps.release_tag.outputs.tag }}-${{ steps.build_apk.outputs.apk_variant }}
-          path: Rootine-android15.apk
+          name: Rootine-${{ steps.release_tag.outputs.tag }}-${{ steps.build_apk.outputs.apk_variant }}
+          path: Rootine.apk
           retention-days: 30
 
       - name: Publish GitHub Release
@@ -264,6 +264,6 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Rootine ${{ steps.release_tag.outputs.tag }}
           body: ${{ inputs.release_notes }}
-          files: Rootine-android15.apk
+          files: Rootine.apk
           generate_release_notes: true
           make_latest: 'true'
