@@ -27,23 +27,54 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses and install SDK 37
+      - name: Configure Android SDK (API 37.0)
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.0.0" || true
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(which sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "cmdline-tools not found; downloading..."
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-extracted
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/cmdline-tools-extracted/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-tools-extracted
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools"
+          if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.0" "build-tools;37.0.0"; then
+            echo "Direct install failed; searching available API 37 packages..."
+            PKG_PLATFORM=$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -oE 'platforms;android-37(\.[0-9]+)?' | head -n1 || true)
+            PKG_BT=$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -oE 'build-tools;37\.[0-9]+\.[0-9]+' | tail -n1 || true)
+            echo "Found platform='$PKG_PLATFORM' build-tools='$PKG_BT'"
+            if [ -n "$PKG_PLATFORM" ] && [ -n "$PKG_BT" ]; then
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" "$PKG_PLATFORM" "$PKG_BT"
+            elif [ -n "$PKG_PLATFORM" ]; then
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" "$PKG_PLATFORM"
+            else
+              echo "Relying on Gradle/AGP auto-download for compileSdk 37."
+            fi
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
 
       - name: Prepare signing keystores
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
           elif [ ! -f debug.keystore ]; then
             keytool -genkeypair -v -storetype PKCS12 \
               -keystore debug.keystore -storepass android \
@@ -53,11 +84,8 @@ jobs:
           fi
 
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > my-upload-key.jks
           fi
-
-      - name: Ensure gradlew is executable
-        run: chmod +x gradlew
 
       - name: Build APK
         id: build_apk
@@ -65,14 +93,21 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            GRADLE_CMD="./gradlew"
+          else
+            GRADLE_CMD="gradle"
+          fi
+
           if [[ "${GITHUB_REF}" == refs/tags/v* ]] && [ -f my-upload-key.jks ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "Building signed release APK..."
-            ./gradlew :app:assembleRelease --no-daemon
+            $GRADLE_CMD :app:assembleRelease --no-daemon --stacktrace
             cp app/build/outputs/apk/release/app-release.apk Rootine-android15.apk
             echo "apk_variant=release" >> "$GITHUB_OUTPUT"
           else
             echo "Building signed debug APK (matches AI Studio debug keystore)..."
-            ./gradlew :app:assembleDebug --no-daemon
+            $GRADLE_CMD :app:assembleDebug --no-daemon --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk Rootine-android15.apk
             echo "apk_variant=debug" >> "$GITHUB_OUTPUT"
           fi

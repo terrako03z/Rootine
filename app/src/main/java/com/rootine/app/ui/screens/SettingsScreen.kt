@@ -26,9 +26,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.rootine.app.data.AppSettings
 import com.rootine.app.ui.PermissionStatus
@@ -61,6 +64,8 @@ import com.rootine.app.ui.components.RootineLanguages
 import com.rootine.app.ui.components.WeekdayChipsRow
 import com.rootine.app.ui.theme.JetBrainsMonoFamily
 import com.rootine.app.ui.theme.RootinePalette
+import com.rootine.app.update.AppUpdateConfig
+import com.rootine.app.update.UpdateState
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -83,6 +88,9 @@ fun SettingsScreen(
     onRequestExactAlarmPermission: () -> Unit,
     onExportJson: () -> Unit,
     onImportJson: () -> Unit,
+    updateState: UpdateState,
+    onUpdateAutoCheckUpdates: (Boolean) -> Unit,
+    onCheckForUpdates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
@@ -387,6 +395,113 @@ fun SettingsScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                }
+            }
+
+            // GitHub Releases Auto-Updater
+            item {
+                SettingsCard(title = stringResource(R.string.settings_updates)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SystemUpdate,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.updates_current_version, BuildConfig.VERSION_NAME),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.updates_repo_hint,
+                                    "${AppUpdateConfig.GITHUB_OWNER}/${AppUpdateConfig.GITHUB_REPO}"
+                                ),
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(Modifier.padding(vertical = 10.dp))
+
+                    SettingsSwitch(
+                        title = stringResource(R.string.updates_auto_check),
+                        checked = settings.autoCheckUpdates,
+                        onCheckedChange = onUpdateAutoCheckUpdates
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    val isChecking = updateState is UpdateState.Checking
+                    Button(
+                        onClick = onCheckForUpdates,
+                        enabled = !isChecking && updateState !is UpdateState.Downloading,
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .testTag("settings_check_updates_button")
+                    ) {
+                        if (isChecking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.updates_checking),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Icon(Icons.Rounded.SystemUpdate, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.updates_check_button),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    when (updateState) {
+                        is UpdateState.UpToDate -> {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.updates_up_to_date),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        is UpdateState.Error -> {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.updates_error, updateState.message),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        else -> Unit
                     }
                 }
             }

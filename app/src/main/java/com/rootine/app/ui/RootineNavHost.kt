@@ -7,11 +7,18 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
@@ -23,6 +30,8 @@ import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -30,6 +39,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,6 +71,8 @@ import com.rootine.app.ui.screens.RoutineDetailScreen
 import com.rootine.app.ui.screens.RoutineEditorScreen
 import com.rootine.app.ui.screens.RoutinesListScreen
 import com.rootine.app.ui.screens.SettingsScreen
+import com.rootine.app.update.AppUpdater
+import com.rootine.app.update.UpdateState
 import kotlinx.serialization.Serializable
 
 // Type-safe Navigation Compose routes
@@ -105,6 +117,7 @@ fun RootineAppScaffold(
     val permissions by viewModel.permissionStatus.collectAsStateWithLifecycle()
     val activeAttachmentId by viewModel.activeAttachmentId.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
 
     var showNotifRationale by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -332,7 +345,10 @@ fun RootineAppScaffold(
                         onRequestNotificationPermission = ::requestNotificationsWithExplanation,
                         onRequestExactAlarmPermission = ::requestExactAlarmSettings,
                         onExportJson = { exportLauncher.launch("rootine_backup.json") },
-                        onImportJson = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                        onImportJson = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        updateState = updateState,
+                        onUpdateAutoCheckUpdates = viewModel::updateAutoCheckUpdates,
+                        onCheckForUpdates = { viewModel.checkForUpdates(manual = true) }
                     )
                 }
 
@@ -461,5 +477,140 @@ fun RootineAppScaffold(
                 }
             }
         )
+    }
+
+    // GitHub Releases Update Dialog
+    when (val state = updateState) {
+        is UpdateState.Available -> {
+            val release = state.release
+            val hasApk = !release.apkUrl.isNullOrBlank()
+            AlertDialog(
+                onDismissRequest = viewModel::dismissUpdateState,
+                title = {
+                    Text(stringResource(R.string.updates_available_title, release.tagName))
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    ) {
+                        if (release.apkSizeBytes > 0L) {
+                            Text(
+                                text = stringResource(
+                                    R.string.updates_size_mb,
+                                    release.apkSizeBytes / (1024f * 1024f)
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            text = if (!hasApk) {
+                                stringResource(R.string.updates_no_apk)
+                            } else {
+                                release.notes.ifBlank { stringResource(R.string.updates_no_notes) }
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.downloadAndInstallUpdate(context, release)
+                    }) {
+                        Text(
+                            stringResource(
+                                if (hasApk) R.string.updates_download_install
+                                else R.string.updates_open_github
+                            )
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        viewModel.dismissUpdateState()
+                    }) {
+                        Text(stringResource(R.string.updates_later))
+                    }
+                }
+            )
+        }
+
+        is UpdateState.Downloading -> {
+            val percent = (state.progress * 100f).toInt().coerceIn(0, 100)
+            AlertDialog(
+                onDismissRequest = {},
+                title = {
+                    Text(stringResource(R.string.updates_available_title, state.release.tagName))
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.updates_downloading, percent),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        LinearProgressIndicator(
+                            progress = { state.progress.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(2.dp))
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = {
+                        AppUpdater.openReleasePage(context, state.release.htmlUrl)
+                    }) {
+                        Text(stringResource(R.string.updates_open_github))
+                    }
+                }
+            )
+        }
+
+        is UpdateState.ReadyToInstall -> {
+            val canInstall = AppUpdater.canRequestPackageInstalls(context)
+            AlertDialog(
+                onDismissRequest = viewModel::dismissUpdateState,
+                title = {
+                    Text(stringResource(R.string.updates_available_title, state.release.tagName))
+                },
+                text = {
+                    Text(
+                        text = if (canInstall) {
+                            state.release.notes.ifBlank { stringResource(R.string.updates_install_now) }
+                        } else {
+                            stringResource(R.string.updates_permission_needed)
+                        },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (AppUpdater.canRequestPackageInstalls(context)) {
+                            AppUpdater.launchApkInstaller(context, state.apkFile)
+                        } else {
+                            AppUpdater.openInstallUnknownAppsSettings(context)
+                        }
+                    }) {
+                        Text(
+                            stringResource(
+                                if (canInstall) R.string.updates_install_now
+                                else R.string.updates_authorize_install
+                            )
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissUpdateState) {
+                        Text(stringResource(R.string.updates_later))
+                    }
+                }
+            )
+        }
+
+        else -> Unit
     }
 }

@@ -207,6 +207,7 @@ class RootineRepository(
     suspend fun updateDefaultAutoAdvance(enabled: Boolean) = settingsStore.updateDefaultAutoAdvance(enabled)
     suspend fun updateGlobalRestDays(days: Set<Int>) = settingsStore.updateGlobalRestDays(days)
     suspend fun updateHeaderSurface(surface: String) = settingsStore.updateHeaderSurface(surface)
+    suspend fun updateAutoCheckUpdates(enabled: Boolean) = settingsStore.updateAutoCheckUpdates(enabled)
 
     // --- JSON Backup ---
     suspend fun exportJson(): String {
@@ -229,7 +230,8 @@ class RootineRepository(
                 saveHistory = s.saveHistory,
                 defaultAutoAdvance = s.defaultAutoAdvance,
                 globalRestDaysCsv = s.globalRestDaysCsv,
-                headerSurface = s.headerSurface
+                headerSurface = s.headerSurface,
+                autoCheckUpdates = s.autoCheckUpdates
             ),
             routines = routines.map { rf ->
                 BackupRoutine(
@@ -454,7 +456,8 @@ class RootineRepository(
                     saveHistory = bs.saveHistory,
                     defaultAutoAdvance = bs.defaultAutoAdvance,
                     globalRestDaysCsv = bs.globalRestDaysCsv,
-                    headerSurface = bs.headerSurface
+                    headerSurface = bs.headerSurface,
+                    autoCheckUpdates = bs.autoCheckUpdates
                 )
             )
         }

@@ -17,11 +17,15 @@ import com.rootine.app.data.RoutineScheduleEntity
 import com.rootine.app.data.TaskAttachmentEntity
 import com.rootine.app.data.TaskDraft
 import com.rootine.app.notifications.NotificationHelper
+import com.rootine.app.update.AppReleaseInfo
+import com.rootine.app.update.AppUpdater
+import com.rootine.app.update.UpdateState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,8 +62,17 @@ class RootineViewModel(application: Application) : AndroidViewModel(application)
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
+    private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+
     init {
         refreshPermissions()
+        viewModelScope.launch {
+            val initialSettings = repository.settings.first()
+            if (initialSettings.autoCheckUpdates) {
+                checkForUpdates(manual = false)
+            }
+        }
     }
 
     fun refreshPermissions() {
@@ -264,6 +277,59 @@ class RootineViewModel(application: Application) : AndroidViewModel(application)
         }
     }
     fun updateHeaderSurface(surface: String) { viewModelScope.launch { repository.updateHeaderSurface(surface) } }
+    fun updateAutoCheckUpdates(enabled: Boolean) { viewModelScope.launch { repository.updateAutoCheckUpdates(enabled) } }
+
+    // --- GitHub Releases Auto-Updater ---
+    fun checkForUpdates(manual: Boolean = true) {
+        if (_updateState.value is UpdateState.Checking || _updateState.value is UpdateState.Downloading) return
+        viewModelScope.launch {
+            if (manual) {
+                _updateState.value = UpdateState.Checking
+            }
+            val result = AppUpdater.checkLatestRelease()
+            result.onSuccess { release ->
+                _updateState.value = when {
+                    release != null -> UpdateState.Available(release)
+                    manual -> UpdateState.UpToDate
+                    else -> UpdateState.Idle
+                }
+            }.onFailure { err ->
+                _updateState.value = if (manual) {
+                    UpdateState.Error(err.localizedMessage ?: "HTTP error")
+                } else {
+                    UpdateState.Idle
+                }
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate(context: Context, release: AppReleaseInfo) {
+        if (release.apkUrl.isNullOrBlank()) {
+            AppUpdater.openReleasePage(context, release.htmlUrl)
+            return
+        }
+        if (_updateState.value is UpdateState.Downloading) return
+        viewModelScope.launch {
+            _updateState.value = UpdateState.Downloading(release, 0f)
+            val result = AppUpdater.downloadApk(context, release) { progress ->
+                _updateState.value = UpdateState.Downloading(release, progress)
+            }
+            result.onSuccess { file ->
+                _updateState.value = UpdateState.ReadyToInstall(release, file)
+                if (AppUpdater.canRequestPackageInstalls(context)) {
+                    AppUpdater.launchApkInstaller(context, file)
+                }
+            }.onFailure { err ->
+                _updateState.value = UpdateState.Error(err.localizedMessage ?: "Download error")
+            }
+        }
+    }
+
+    fun dismissUpdateState() {
+        if (_updateState.value !is UpdateState.Downloading) {
+            _updateState.value = UpdateState.Idle
+        }
+    }
 
     // --- SAF JSON Export / Import ---
     fun exportBackupToUri(context: Context, uri: Uri) {

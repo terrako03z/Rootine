@@ -25,7 +25,8 @@ data class AppSettings(
     val saveHistory: Boolean = true,
     val defaultAutoAdvance: Boolean = false,
     val globalRestDaysCsv: String = "", // comma-separated ISO DayOfWeek 1..7
-    val headerSurface: String = "code_rain" // "snow" | "maze" | "circuit" | "code_rain" | "still"
+    val headerSurface: String = "code_rain", // "snow" | "maze" | "circuit" | "code_rain" | "still"
+    val autoCheckUpdates: Boolean = true
 ) {
     val globalRestDays: Set<Int>
         get() = globalRestDaysCsv.split(",")
@@ -48,6 +49,7 @@ class SettingsStore(private val context: Context) {
         val DEFAULT_AUTO_ADVANCE = booleanPreferencesKey("default_auto_advance")
         val GLOBAL_REST_DAYS = stringPreferencesKey("global_rest_days")
         val HEADER_SURFACE = stringPreferencesKey("header_surface")
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -63,7 +65,8 @@ class SettingsStore(private val context: Context) {
             saveHistory = prefs[Keys.SAVE_HISTORY] ?: true,
             defaultAutoAdvance = prefs[Keys.DEFAULT_AUTO_ADVANCE] ?: false,
             globalRestDaysCsv = prefs[Keys.GLOBAL_REST_DAYS] ?: "",
-            headerSurface = prefs[Keys.HEADER_SURFACE] ?: "code_rain"
+            headerSurface = prefs[Keys.HEADER_SURFACE] ?: "code_rain",
+            autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true
         )
     }
 
@@ -119,6 +122,10 @@ class SettingsStore(private val context: Context) {
         context.settingsDataStore.edit { it[Keys.HEADER_SURFACE] = surface }
     }
 
+    suspend fun updateAutoCheckUpdates(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AUTO_CHECK_UPDATES] = enabled }
+    }
+
     suspend fun replaceAll(s: AppSettings) {
         context.settingsDataStore.edit {
             it[Keys.THEME_MODE] = s.themeMode
@@ -133,6 +140,7 @@ class SettingsStore(private val context: Context) {
             it[Keys.DEFAULT_AUTO_ADVANCE] = s.defaultAutoAdvance
             it[Keys.GLOBAL_REST_DAYS] = s.globalRestDaysCsv
             it[Keys.HEADER_SURFACE] = s.headerSurface
+            it[Keys.AUTO_CHECK_UPDATES] = s.autoCheckUpdates
         }
     }
 }

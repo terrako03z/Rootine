@@ -24,7 +24,8 @@ data class BackupSettings(
     val saveHistory: Boolean = true,
     val defaultAutoAdvance: Boolean = false,
     val globalRestDaysCsv: String = "",
-    val headerSurface: String = "code_rain"
+    val headerSurface: String = "code_rain",
+    val autoCheckUpdates: Boolean = true
 )
 
 @Serializable

@@ -184,4 +184,25 @@
     <string name="hero_tasks_count">%1$d tâches</string>
     <string name="hero_empty_meta">0 routine · Appuyez pour créer</string>
     <string name="hero_rest_day_caps">REPOS</string>
+
+    <!-- GitHub Releases auto-updater -->
+    <string name="settings_updates">Mises à jour</string>
+    <string name="updates_current_version">Version actuelle : v%1$s</string>
+    <string name="updates_auto_check">Vérifier automatiquement au lancement</string>
+    <string name="updates_check_button">Vérifier les mises à jour</string>
+    <string name="updates_checking">Vérification…</string>
+    <string name="updates_up_to_date">Votre application est à jour.</string>
+    <string name="updates_available_title">Mise à jour disponible (%1$s)</string>
+    <string name="updates_download_install">Télécharger et installer</string>
+    <string name="updates_downloading">Téléchargement… %1$d%%</string>
+    <string name="updates_install_now">Installer maintenant</string>
+    <string name="updates_authorize_install">Autoriser l’installation</string>
+    <string name="updates_open_github">Ouvrir sur GitHub</string>
+    <string name="updates_permission_needed">Autorisez l’installation d’applications inconnues pour Rootine, puis appuyez sur « Installer maintenant ».</string>
+    <string name="updates_no_apk">Aucun APK n’est joint à cette release. Ouvrez GitHub pour consulter les détails.</string>
+    <string name="updates_no_notes">Aucune note de version fournie.</string>
+    <string name="updates_size_mb">Taille : %1$.1f Mo</string>
+    <string name="updates_later">Plus tard</string>
+    <string name="updates_error">Impossible de vérifier : %1$s</string>
+    <string name="updates_repo_hint">Source : %1$s</string>
 </resources>

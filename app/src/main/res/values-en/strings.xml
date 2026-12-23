@@ -184,4 +184,25 @@
     <string name="hero_tasks_count">%1$d tasks</string>
     <string name="hero_empty_meta">0 routines · Tap to create</string>
     <string name="hero_rest_day_caps">REST DAY</string>
+
+    <!-- GitHub Releases auto-updater -->
+    <string name="settings_updates">Updates</string>
+    <string name="updates_current_version">Current version: v%1$s</string>
+    <string name="updates_auto_check">Check automatically on launch</string>
+    <string name="updates_check_button">Check for updates</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_up_to_date">Your app is up to date.</string>
+    <string name="updates_available_title">Update available (%1$s)</string>
+    <string name="updates_download_install">Download &amp; install</string>
+    <string name="updates_downloading">Downloading… %1$d%%</string>
+    <string name="updates_install_now">Install now</string>
+    <string name="updates_authorize_install">Allow installation</string>
+    <string name="updates_open_github">Open on GitHub</string>
+    <string name="updates_permission_needed">Allow installing unknown apps for Rootine, then tap “Install now”.</string>
+    <string name="updates_no_apk">No APK is attached to this release. Open GitHub for details.</string>
+    <string name="updates_no_notes">No release notes provided.</string>
+    <string name="updates_size_mb">Size: %1$.1f MB</string>
+    <string name="updates_later">Later</string>
+    <string name="updates_error">Could not check: %1$s</string>
+    <string name="updates_repo_hint">Source: %1$s</string>
 </resources>
