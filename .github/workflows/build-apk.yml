@@ -257,13 +257,29 @@ jobs:
           path: Rootine.apk
           retention-days: 30
 
+      - name: Prepare release notes
+        id: release_notes
+        env:
+          INPUT_NOTES: ${{ inputs.release_notes }}
+          TAG: ${{ steps.release_tag.outputs.tag }}
+        run: |
+          {
+            echo "body<<EOF"
+            if [ -n "$INPUT_NOTES" ]; then
+              printf '%s\n' "$INPUT_NOTES"
+            elif [ "$TAG" = "v1.4.5" ]; then
+              printf '%s\n' "Updated language picker interface."
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_tag.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: Rootine ${{ steps.release_tag.outputs.tag }}
-          body: ${{ inputs.release_notes }}
+          body: ${{ steps.release_notes.outputs.body }}
           files: Rootine.apk
           generate_release_notes: true
           make_latest: 'true'
