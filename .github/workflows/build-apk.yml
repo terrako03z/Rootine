@@ -184,17 +184,23 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > my-upload-key.jks
             echo "use_release=true" >> "$GITHUB_OUTPUT"
             echo "Using persistent upload keystore (release)."
             keytool -list -v -keystore my-upload-key.jks -storepass "$STORE_PASSWORD" | grep -E 'Alias|SHA256:' | head -n 4 || true
-          else
-            if [ ! -f debug.keystore.base64 ]; then
-              echo "::error::debug.keystore.base64 is missing! Refusing to generate a random signing key that would break in-place updates."
+          elif [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore
+            if [ ! -s debug.keystore ]; then
+              echo "::error::Failed to decode secrets.DEBUG_KEYSTORE_BASE64."
               exit 1
             fi
+            echo "use_release=false" >> "$GITHUB_OUTPUT"
+            echo "Using persistent secrets.DEBUG_KEYSTORE_BASE64."
+            keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'Alias|SHA256:' || true
+          elif [ -f debug.keystore.base64 ]; then
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
             if [ ! -s debug.keystore ]; then
               echo "::error::Failed to decode debug.keystore.base64."
@@ -202,7 +208,11 @@ jobs:
             fi
             echo "use_release=false" >> "$GITHUB_OUTPUT"
             echo "Using persistent debug.keystore.base64 (matches AI Studio signature)."
-            keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'Alias|SHA256:'
+            keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'Alias|SHA256:' || true
+          else
+            echo "::error::No persistent keystore found (neither debug.keystore.base64 nor secrets.DEBUG_KEYSTORE_BASE64). Root files:"
+            ls -la
+            exit 1
           fi
 
       - name: Build APK
@@ -253,7 +263,7 @@ jobs:
           tag_name: ${{ steps.release_tag.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: Rootine ${{ steps.release_tag.outputs.tag }}
-          body: ${{ inputs.release_notes || format('Build automatique Rootine {0} (code {1}).', steps.release_tag.outputs.tag, steps.release_tag.outputs.version_code) }}
+          body: ${{ inputs.release_notes }}
           files: Rootine-android15.apk
           generate_release_notes: true
           make_latest: 'true'
