@@ -2,7 +2,7 @@
 
 **Rootine** est une application Android native (Kotlin, Jetpack Compose, Material Design 3) conçue pour créer, planifier et suivre vos routines quotidiennes **hors ligne**, sans compte ni serveur externe.
 
-- **Version actuelle** : `1.4.5`
+- **Version actuelle** : `1.5.0`
 - **Compatibilité** : Android 15+ (`minSdk 35`, `targetSdk 37`)
 - **Identifiant** : `com.rootine.tko`
 - **Langues** : 14 langues intégrées (français par défaut, support RTL pour l’arabe)

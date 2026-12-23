@@ -17,8 +17,8 @@ android {
     applicationId = "com.rootine.tko"
     minSdk = 35
     targetSdk = 37
-    versionCode = 4
-    versionName = "1.4.5"
+    versionCode = 5
+    versionName = "1.5.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
