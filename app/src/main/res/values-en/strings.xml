@@ -205,4 +205,8 @@
     <string name="updates_later">Later</string>
     <string name="updates_error">Could not check: %1$s</string>
     <string name="updates_repo_hint">Source: %1$s</string>
+    <string name="updates_current_version_full">Installed version: v%1$s (code %2$d)</string>
+    <string name="updates_up_to_date_with_tag">Up to date · Latest GitHub release: %1$s</string>
+    <string name="updates_no_releases_yet">No releases published on GitHub yet.</string>
+    <string name="updates_open_releases_page">View releases on GitHub</string>
 </resources>

@@ -20,10 +20,10 @@ import java.net.URL
 object AppUpdateConfig {
     const val GITHUB_OWNER = "terrako03z"
     const val GITHUB_REPO = "Rootine"
-    const val LATEST_RELEASE_API =
-        "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
+    const val RELEASES_API =
+        "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases?per_page=15"
     const val RELEASES_PAGE_URL =
-        "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
+        "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases"
 }
 
 @Serializable
@@ -51,13 +51,20 @@ data class AppReleaseInfo(
     val htmlUrl: String,
     val apkUrl: String?,
     val apkFileName: String?,
-    val apkSizeBytes: Long
+    val apkSizeBytes: Long,
+    val isPrerelease: Boolean = false
+)
+
+data class UpdateCheckResult(
+    val latestRelease: AppReleaseInfo?,
+    val hasUpdate: Boolean,
+    val currentVersion: String
 )
 
 sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
-    data object UpToDate : UpdateState
+    data class UpToDate(val latestTag: String?) : UpdateState
     data class Available(val release: AppReleaseInfo) : UpdateState
     data class Downloading(val release: AppReleaseInfo, val progress: Float) : UpdateState
     data class ReadyToInstall(val release: AppReleaseInfo, val apkFile: File) : UpdateState
@@ -66,42 +73,74 @@ sealed interface UpdateState {
 
 object AppUpdater {
     private val json = Json { ignoreUnknownKeys = true }
+    private val versionRegex = Regex("""(\d+(?:\.\d+)*)""")
+    private const val MAX_REDIRECTS = 6
+    private const val MIN_VALID_APK_BYTES = 100_000L
 
     fun currentVersionName(): String = BuildConfig.VERSION_NAME
+    fun currentVersionCode(): Int = BuildConfig.VERSION_CODE
 
-    suspend fun checkLatestRelease(): Result<AppReleaseInfo?> = withContext(Dispatchers.IO) {
+    suspend fun checkLatestRelease(): Result<UpdateCheckResult> = withContext(Dispatchers.IO) {
         runCatching {
-            val conn = (URL(AppUpdateConfig.LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10_000
-                readTimeout = 10_000
-                setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "Rootine-Android/${BuildConfig.VERSION_NAME}")
-            }
+            val conn = openWithRedirects(
+                urlString = AppUpdateConfig.RELEASES_API,
+                acceptHeader = "application/vnd.github+json",
+                connectTimeoutMs = 12_000,
+                readTimeoutMs = 12_000,
+                useGithubApiHeaders = true
+            )
             try {
                 val code = conn.responseCode
-                if (code == HttpURLConnection.HTTP_NOT_FOUND) {
-                    // Repository has no published release yet
-                    return@runCatching null
+                when (code) {
+                    HttpURLConnection.HTTP_NOT_FOUND -> {
+                        error("Dépôt introuvable ou privé (HTTP 404). Vérifiez que ${AppUpdateConfig.GITHUB_OWNER}/${AppUpdateConfig.GITHUB_REPO} est public.")
+                    }
+                    HttpURLConnection.HTTP_FORBIDDEN, 429 -> {
+                        error("Accès refusé ou limite GitHub atteinte (HTTP $code). Réessayez dans quelques minutes.")
+                    }
+                    !in 200..299 -> {
+                        error("HTTP $code")
+                    }
                 }
-                if (code !in 200..299) {
-                    error("HTTP $code")
-                }
-                val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val dto = json.decodeFromString<GitHubReleaseDto>(raw)
-                if (dto.draft || dto.tagName.isBlank()) return@runCatching null
 
-                val apkAsset = dto.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+                val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val releases = json.decodeFromString<List<GitHubReleaseDto>>(raw)
+                    .filter { !it.draft && it.tagName.isNotBlank() }
+
+                if (releases.isEmpty()) {
+                    return@runCatching UpdateCheckResult(
+                        latestRelease = null,
+                        hasUpdate = false,
+                        currentVersion = BuildConfig.VERSION_NAME
+                    )
+                }
+
+                // Prefer stable releases; fall back to prereleases if none are stable.
+                val candidates = releases.filter { !it.prerelease }.ifEmpty { releases }
+                val bestDto = candidates.maxWithOrNull { a, b ->
+                    compareVersions(a.tagName, b.tagName)
+                } ?: candidates.first()
+
+                val apkAsset = bestDto.assets.firstOrNull {
+                    it.name.endsWith(".apk", ignoreCase = true)
+                }
                 val info = AppReleaseInfo(
-                    tagName = dto.tagName,
-                    title = dto.name.ifBlank { dto.tagName },
-                    notes = dto.body.trim(),
-                    htmlUrl = dto.htmlUrl.ifBlank { AppUpdateConfig.RELEASES_PAGE_URL },
+                    tagName = bestDto.tagName,
+                    title = bestDto.name.ifBlank { bestDto.tagName },
+                    notes = bestDto.body.trim(),
+                    htmlUrl = bestDto.htmlUrl.ifBlank { AppUpdateConfig.RELEASES_PAGE_URL },
                     apkUrl = apkAsset?.downloadUrl,
                     apkFileName = apkAsset?.name,
-                    apkSizeBytes = apkAsset?.size ?: 0L
+                    apkSizeBytes = apkAsset?.size ?: 0L,
+                    isPrerelease = bestDto.prerelease
                 )
-                if (isNewerVersion(dto.tagName, BuildConfig.VERSION_NAME)) info else null
+
+                val newer = isNewerVersion(info.tagName, BuildConfig.VERSION_NAME)
+                UpdateCheckResult(
+                    latestRelease = info,
+                    hasUpdate = newer,
+                    currentVersion = BuildConfig.VERSION_NAME
+                )
             } finally {
                 conn.disconnect()
             }
@@ -114,20 +153,21 @@ object AppUpdater {
         onProgress: (Float) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = release.apkUrl ?: error("No APK attached to this release")
+            val url = release.apkUrl ?: error("Aucun APK joint à cette release")
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
             val targetFile = File(updatesDir, "rootine-update.apk")
             if (targetFile.exists()) targetFile.delete()
 
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                setRequestProperty("User-Agent", "Rootine-Android/${BuildConfig.VERSION_NAME}")
-            }
+            val conn = openWithRedirects(
+                urlString = url,
+                acceptHeader = "application/octet-stream",
+                connectTimeoutMs = 15_000,
+                readTimeoutMs = 60_000,
+                useGithubApiHeaders = false
+            )
             try {
                 if (conn.responseCode !in 200..299) {
-                    error("HTTP ${conn.responseCode}")
+                    error("Téléchargement impossible (HTTP ${conn.responseCode})")
                 }
                 val totalBytes = if (conn.contentLengthLong > 0L) conn.contentLengthLong else release.apkSizeBytes
                 var downloaded = 0L
@@ -145,12 +185,57 @@ object AppUpdater {
                         }
                     }
                 }
+                val downloadedSize = targetFile.length()
+                if (!targetFile.exists() || downloadedSize < MIN_VALID_APK_BYTES) {
+                    targetFile.delete()
+                    error("Fichier APK incomplet ou invalide ($downloadedSize octets)")
+                }
                 onProgress(1f)
                 targetFile
             } finally {
                 conn.disconnect()
             }
         }
+    }
+
+    private fun openWithRedirects(
+        urlString: String,
+        acceptHeader: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int,
+        useGithubApiHeaders: Boolean
+    ): HttpURLConnection {
+        var currentUrl = urlString
+        repeat(MAX_REDIRECTS) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                useCaches = false
+                setRequestProperty("Accept", acceptHeader)
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("User-Agent", "Rootine-Android/${BuildConfig.VERSION_NAME}")
+                if (useGithubApiHeaders) {
+                    setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                }
+            }
+            val code = conn.responseCode
+            val isRedirect = code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == 307 || code == 308
+            if (!isRedirect) {
+                return conn
+            }
+            val location = conn.getHeaderField("Location")
+            conn.disconnect()
+            if (location.isNullOrBlank()) {
+                error("Redirection invalide (HTTP $code)")
+            }
+            currentUrl = URL(URL(currentUrl), location).toString()
+        }
+        error("Trop de redirections")
     }
 
     fun canRequestPackageInstalls(context: Context): Boolean {
@@ -191,26 +276,30 @@ object AppUpdater {
     }
 
     /**
-     * Compares version tags like "v1.2.3" vs "1.2" or "v1.1" vs "1.0".
+     * Compares version tags like "v1.2.3", "1.2", or "rootine-v1.10" numerically.
      * Returns true strictly when [remoteTag] represents a newer version than [localVersion].
      */
     internal fun isNewerVersion(remoteTag: String, localVersion: String): Boolean {
-        val remoteParts = parseVersionParts(remoteTag)
-        val localParts = parseVersionParts(localVersion)
-        if (remoteParts.isEmpty()) return false
-        val maxLen = maxOf(remoteParts.size, localParts.size)
+        return compareVersions(remoteTag, localVersion) > 0
+    }
+
+    internal fun compareVersions(a: String, b: String): Int {
+        val aParts = parseVersionParts(a)
+        val bParts = parseVersionParts(b)
+        if (aParts.isEmpty() && bParts.isEmpty()) return 0
+        if (aParts.isEmpty()) return -1
+        if (bParts.isEmpty()) return 1
+        val maxLen = maxOf(aParts.size, bParts.size)
         for (i in 0 until maxLen) {
-            val r = remoteParts.getOrElse(i) { 0 }
-            val l = localParts.getOrElse(i) { 0 }
-            if (r != l) return r > l
+            val av = aParts.getOrElse(i) { 0 }
+            val bv = bParts.getOrElse(i) { 0 }
+            if (av != bv) return av.compareTo(bv)
         }
-        return false
+        return 0
     }
 
     private fun parseVersionParts(raw: String): List<Int> {
-        val cleaned = raw.trim().removePrefix("v").removePrefix("V")
-            .substringBefore('-')
-            .substringBefore('+')
-        return cleaned.split('.').mapNotNull { it.trim().toIntOrNull() }
+        val match = versionRegex.find(raw.trim())?.groupValues?.getOrNull(1) ?: return emptyList()
+        return match.split('.').mapNotNull { it.toIntOrNull() }
     }
 }

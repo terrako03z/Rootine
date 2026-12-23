@@ -205,4 +205,8 @@
     <string name="updates_later">Plus tard</string>
     <string name="updates_error">Impossible de vérifier : %1$s</string>
     <string name="updates_repo_hint">Source : %1$s</string>
+    <string name="updates_current_version_full">Version installée : v%1$s (code %2$d)</string>
+    <string name="updates_up_to_date_with_tag">À jour · Dernière release GitHub : %1$s</string>
+    <string name="updates_no_releases_yet">Aucune release publiée sur GitHub pour le moment.</string>
+    <string name="updates_open_releases_page">Voir les releases sur GitHub</string>
 </resources>

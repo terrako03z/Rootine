@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
+import com.rootine.app.update.AppUpdater
 import com.rootine.app.data.AppSettings
 import com.rootine.app.ui.PermissionStatus
 import com.rootine.app.ui.components.HeaderSurfaceStyle
@@ -93,6 +95,7 @@ fun SettingsScreen(
     onCheckForUpdates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -422,7 +425,11 @@ fun SettingsScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.updates_current_version, BuildConfig.VERSION_NAME),
+                                text = stringResource(
+                                    R.string.updates_current_version_full,
+                                    BuildConfig.VERSION_NAME,
+                                    BuildConfig.VERSION_CODE
+                                ),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -484,11 +491,33 @@ fun SettingsScreen(
                         }
                     }
 
+                    Spacer(Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = { AppUpdater.openReleasePage(context, AppUpdateConfig.RELEASES_PAGE_URL) },
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("settings_open_releases_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.updates_open_releases_page),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
                     when (updateState) {
                         is UpdateState.UpToDate -> {
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = stringResource(R.string.updates_up_to_date),
+                                text = if (!updateState.latestTag.isNullOrBlank()) {
+                                    stringResource(R.string.updates_up_to_date_with_tag, updateState.latestTag)
+                                } else {
+                                    stringResource(R.string.updates_no_releases_yet)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )

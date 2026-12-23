@@ -287,11 +287,14 @@ class RootineViewModel(application: Application) : AndroidViewModel(application)
                 _updateState.value = UpdateState.Checking
             }
             val result = AppUpdater.checkLatestRelease()
-            result.onSuccess { release ->
+            result.onSuccess { check ->
                 _updateState.value = when {
-                    release != null -> UpdateState.Available(release)
-                    manual -> UpdateState.UpToDate
-                    else -> UpdateState.Idle
+                    check.hasUpdate && check.latestRelease != null ->
+                        UpdateState.Available(check.latestRelease)
+                    manual ->
+                        UpdateState.UpToDate(check.latestRelease?.tagName)
+                    else ->
+                        UpdateState.Idle
                 }
             }.onFailure { err ->
                 _updateState.value = if (manual) {
