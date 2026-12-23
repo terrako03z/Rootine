@@ -4,7 +4,7 @@
 
 - **Version actuelle** : `1.4.5`
 - **Compatibilité** : Android 15+ (`minSdk 35`, `targetSdk 37`)
-- **Identifiant** : `com.aistudio.rootine.vnkqzx`
+- **Identifiant** : `com.rootine.tko`
 - **Langues** : 14 langues intégrées (français par défaut, support RTL pour l’arabe)
 
 ---

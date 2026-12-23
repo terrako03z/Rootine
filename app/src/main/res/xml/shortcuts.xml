@@ -8,7 +8,7 @@
         android:shortcutLongLabel="@string/shortcut_new_routine">
         <intent
             android:action="com.rootine.app.ACTION_NEW_ROUTINE"
-            android:targetPackage="com.aistudio.rootine.vnkqzx"
+            android:targetPackage="com.rootine.tko"
             android:targetClass="com.example.MainActivity" />
     </shortcut>
     <shortcut
@@ -19,7 +19,7 @@
         android:shortcutLongLabel="@string/shortcut_active_routine">
         <intent
             android:action="com.rootine.app.ACTION_OPEN_ACTIVE"
-            android:targetPackage="com.aistudio.rootine.vnkqzx"
+            android:targetPackage="com.rootine.tko"
             android:targetClass="com.example.MainActivity" />
     </shortcut>
 </shortcuts>
