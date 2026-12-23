@@ -1,0 +1,187 @@
+<resources>
+    <string name="app_name">Rootine</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_routines">Routines</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Greetings & Home -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="empty_routines_title">No routines yet</string>
+    <string name="empty_routines_subtitle">Create your first routine to structure your days offline at your own pace.</string>
+    <string name="create_first_routine">Create my first routine</string>
+    <string name="next_routine_label">Next routine</string>
+    <string name="active_routines_section">Active routines</string>
+    <string name="paused_routines_section">Paused or disabled</string>
+    <string name="resume_active_banner">Resume active routine</string>
+    <string name="no_upcoming_today">No upcoming routine soon</string>
+    <string name="rest_day_badge">Rest day</string>
+    <string name="new_routine">New routine</string>
+    <string name="start_now">Start</string>
+    <string name="resume">Resume</string>
+
+    <!-- My Routines -->
+    <string name="search_routines_hint">Search routines…</string>
+    <string name="filter_all">All</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_paused">Paused</string>
+    <string name="filter_disabled">Disabled</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_enable">Enable</string>
+    <string name="action_disable">Disable</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="delete_routine_title">Delete routine?</string>
+    <string name="delete_routine_message">This will permanently delete “%1$s” and all of its tasks and modules.</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="save">Save</string>
+
+    <!-- Create / Edit -->
+    <string name="edit_routine">Edit routine</string>
+    <string name="routine_name_label">Routine name</string>
+    <string name="routine_description_label">Description (optional)</string>
+    <string name="section_identity">Identity</string>
+    <string name="section_schedule">Schedule &amp; timing</string>
+    <string name="section_recurrence">Recurrence</string>
+    <string name="section_notifications">Notifications</string>
+    <string name="section_tasks">Tasks</string>
+    <string name="start_time">Start</string>
+    <string name="end_time">End</string>
+    <string name="initial_delay_min">Initial delay (min)</string>
+    <string name="mode_sequential">Sequential</string>
+    <string name="mode_clock">Clock time</string>
+    <string name="recurrence_daily">Every day</string>
+    <string name="recurrence_weekdays">Weekdays</string>
+    <string name="recurrence_interval_days">Every X days</string>
+    <string name="recurrence_weekly">Weekly</string>
+    <string name="recurrence_custom">Custom</string>
+    <string name="add_task">Add task</string>
+    <string name="task_name_label">Task name</string>
+    <string name="task_duration_min">Duration (min)</string>
+    <string name="task_buffer_min">Buffer after (min)</string>
+    <string name="task_free_time">Free time</string>
+    <string name="task_modules">Modules</string>
+    <string name="module_memo">Memo</string>
+    <string name="module_chronometer">Stopwatch</string>
+    <string name="module_timer">Preset timer</string>
+    <string name="module_media">Media</string>
+    <string name="error_empty_name">Please enter a name for the routine.</string>
+
+    <!-- Execution -->
+    <string name="running_routine_title">Active routine</string>
+    <string name="task_finish">Finish</string>
+    <string name="task_skip">Skip</string>
+    <string name="task_previous">Previous</string>
+    <string name="routine_stop">Stop</string>
+    <string name="routine_pause">Pause</string>
+    <string name="delay_detected_title">Delay detected (%1$d min)</string>
+    <string name="delay_keep_schedule">Keep schedule</string>
+    <string name="delay_shift_tasks">Shift next tasks</string>
+    <string name="stop_routine_title">Stop routine?</string>
+    <string name="stop_routine_message">Current progress will be saved as stopped in your history.</string>
+    <string name="routine_completed_title">Routine completed!</string>
+    <string name="upcoming_tasks">Upcoming tasks</string>
+    <string name="no_active_execution">No active routine</string>
+    <string name="no_active_execution_hint">Start a routine from Home or My Routines to track it here.</string>
+
+    <!-- History & Stats -->
+    <string name="history_title">History &amp; Stats</string>
+    <string name="stat_completed_routines">Completed routines</string>
+    <string name="stat_completed_tasks">Tasks completed</string>
+    <string name="stat_completion_rate">Completion rate</string>
+    <string name="chart_planned_vs_actual">Planned vs actual (minutes)</string>
+    <string name="daily_journal">Daily log</string>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_message">All saved executions will be permanently removed.</string>
+    <string name="empty_history_title">No history yet</string>
+    <string name="empty_history_subtitle">Completed routines will appear here automatically.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic color (Android 12+)</string>
+    <string name="settings_palette">Accent palette</string>
+    <string name="settings_time_format">Time format</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_defaults">Default behavior</string>
+    <string name="settings_sound_default">Notification sound</string>
+    <string name="settings_vibration_default">Default vibration</string>
+    <string name="settings_confirm_stop">Confirm before stopping</string>
+    <string name="settings_save_history">Save history</string>
+    <string name="settings_auto_advance">Auto-advance on end</string>
+    <string name="settings_rest_days">Global rest days</string>
+    <string name="settings_permissions">Android permissions</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_exact_alarms">Exact alarms</string>
+    <string name="perm_granted">Granted</string>
+    <string name="perm_denied">Not granted</string>
+    <string name="perm_request">Allow</string>
+    <string name="perm_battery_note">On some devices (Samsung, Xiaomi, OnePlus…), disable battery optimization for Rootine so reminders are not delayed.</string>
+    <string name="settings_backup">Local backup (JSON)</string>
+    <string name="export_json">Export JSON</string>
+    <string name="import_json">Import JSON</string>
+
+    <!-- Notifications -->
+    <string name="channel_routines_name">Routines</string>
+    <string name="channel_routines_desc">Alerts for routine start, tasks, and completion</string>
+    <string name="channel_timers_name">Task timers</string>
+    <string name="channel_timers_desc">High-priority alerts when a preset timer ends</string>
+    <string name="channel_active_name">Active routine</string>
+    <string name="channel_active_desc">Ongoing status while a routine is running</string>
+    <string name="notif_initial_delay">First task in %1$d min.</string>
+    <string name="notif_time_for">Time for: %1$s</string>
+    <string name="notif_action_finish">Finish</string>
+    <string name="notif_action_memo">Open memo</string>
+    <string name="notif_action_chrono">Open stopwatch</string>
+    <string name="notif_action_timer">Start timer</string>
+    <string name="notif_action_media">Open media</string>
+    <string name="notif_routine_done">Routine complete: %1$d/%2$d tasks · Actual %3$d min (planned %4$d min)</string>
+    <string name="notif_timer_finished">Timer finished: %1$s</string>
+
+    <!-- Shortcuts -->
+    <string name="shortcut_new_routine">New routine</string>
+    <string name="shortcut_active_routine">Active routine</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Shows your next Rootine routine and its start time.</string>
+    <string name="widget_empty_title">No routines</string>
+    <string name="widget_empty_subtitle">Tap to open Rootine</string>
+    <string name="widget_next_prefix">Next routine</string>
+
+    <!-- Header surfaces -->
+    <string name="settings_header_surface">Header surface</string>
+    <string name="surface_snow">Snow</string>
+    <string name="surface_maze">Maze</string>
+    <string name="surface_circuit">Circuit</string>
+    <string name="surface_code_rain">Code rain</string>
+    <string name="surface_still">Still</string>
+
+    <!-- Language picker & sounds -->
+    <string name="language_search_hint">Search a language…</string>
+    <string name="language_sheet_subtitle">%1$d languages available</string>
+    <string name="language_no_results">No language found</string>
+    <string name="language_changed_toast">Language: %1$s</string>
+    <string name="sound_default">Default</string>
+    <string name="sound_chime">Chime</string>
+    <string name="sound_silent">Silent</string>
+    <string name="hero_status_active">Active</string>
+    <string name="hero_status_paused">Paused</string>
+    <string name="hero_status_now">Now</string>
+    <string name="hero_status_in_min">in %1$dm</string>
+    <string name="hero_status_in_hm">in %1$dh%2$s</string>
+    <string name="hero_tasks_count">%1$d tasks</string>
+    <string name="hero_empty_meta">0 routines · Tap to create</string>
+    <string name="hero_rest_day_caps">REST DAY</string>
+</resources>

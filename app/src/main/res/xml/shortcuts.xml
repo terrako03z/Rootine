@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_routine"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_input_add"
+        android:shortcutShortLabel="@string/shortcut_new_routine"
+        android:shortcutLongLabel="@string/shortcut_new_routine">
+        <intent
+            android:action="com.rootine.app.ACTION_NEW_ROUTINE"
+            android:targetPackage="com.aistudio.rootine.vnkqzx"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="active_routine"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_media_play"
+        android:shortcutShortLabel="@string/shortcut_active_routine"
+        android:shortcutLongLabel="@string/shortcut_active_routine">
+        <intent
+            android:action="com.rootine.app.ACTION_OPEN_ACTIVE"
+            android:targetPackage="com.aistudio.rootine.vnkqzx"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+</shortcuts>

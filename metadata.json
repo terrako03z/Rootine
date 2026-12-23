@@ -1,0 +1,6 @@
+{
+  "name": "Rootine",
+  "description": "Application Android native hors ligne pour planifier, exécuter et suivre vos routines quotidiennes avec tâches, modules, rappels exacts et statistiques.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

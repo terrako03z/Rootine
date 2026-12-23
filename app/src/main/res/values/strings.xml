@@ -1,0 +1,187 @@
+<resources>
+    <string name="app_name">Rootine</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_routines">Routines</string>
+    <string name="nav_history">Historique</string>
+    <string name="nav_settings">Paramètres</string>
+
+    <!-- Greetings & Home -->
+    <string name="greeting_morning">Bonjour</string>
+    <string name="greeting_afternoon">Bon après-midi</string>
+    <string name="greeting_evening">Bonsoir</string>
+    <string name="empty_routines_title">Aucune routine pour le moment</string>
+    <string name="empty_routines_subtitle">Créez votre première routine pour structurer vos journées, hors ligne et à votre rythme.</string>
+    <string name="create_first_routine">Créer ma première routine</string>
+    <string name="next_routine_label">Prochaine routine</string>
+    <string name="active_routines_section">Routines actives</string>
+    <string name="paused_routines_section">En pause ou désactivées</string>
+    <string name="resume_active_banner">Reprendre la routine en cours</string>
+    <string name="no_upcoming_today">Aucune routine prévue prochainement</string>
+    <string name="rest_day_badge">Jour de repos</string>
+    <string name="new_routine">Nouvelle routine</string>
+    <string name="start_now">Démarrer</string>
+    <string name="resume">Reprendre</string>
+
+    <!-- My Routines -->
+    <string name="search_routines_hint">Rechercher une routine…</string>
+    <string name="filter_all">Toutes</string>
+    <string name="filter_active">Actives</string>
+    <string name="filter_paused">En pause</string>
+    <string name="filter_disabled">Désactivées</string>
+    <string name="action_duplicate">Dupliquer</string>
+    <string name="action_edit">Modifier</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_pause">Mettre en pause</string>
+    <string name="action_enable">Activer</string>
+    <string name="action_disable">Désactiver</string>
+    <string name="action_move_up">Monter</string>
+    <string name="action_move_down">Descendre</string>
+    <string name="delete_routine_title">Supprimer la routine ?</string>
+    <string name="delete_routine_message">Cette action supprimera définitivement « %1$s » ainsi que toutes ses tâches et ses modules.</string>
+    <string name="cancel">Annuler</string>
+    <string name="confirm">Confirmer</string>
+    <string name="save">Enregistrer</string>
+
+    <!-- Create / Edit -->
+    <string name="edit_routine">Modifier la routine</string>
+    <string name="routine_name_label">Nom de la routine</string>
+    <string name="routine_description_label">Description (optionnel)</string>
+    <string name="section_identity">Identité</string>
+    <string name="section_schedule">Horaires et planification</string>
+    <string name="section_recurrence">Répétition</string>
+    <string name="section_notifications">Notifications</string>
+    <string name="section_tasks">Tâches</string>
+    <string name="start_time">Début</string>
+    <string name="end_time">Fin</string>
+    <string name="initial_delay_min">Attente initiale (min)</string>
+    <string name="mode_sequential">Séquentiel</string>
+    <string name="mode_clock">Horaire fixe</string>
+    <string name="recurrence_daily">Tous les jours</string>
+    <string name="recurrence_weekdays">Jours de semaine</string>
+    <string name="recurrence_interval_days">Tous les X jours</string>
+    <string name="recurrence_weekly">Hebdomadaire</string>
+    <string name="recurrence_custom">Personnalisée</string>
+    <string name="add_task">Ajouter une tâche</string>
+    <string name="task_name_label">Nom de la tâche</string>
+    <string name="task_duration_min">Durée (min)</string>
+    <string name="task_buffer_min">Pause après (min)</string>
+    <string name="task_free_time">Temps libre</string>
+    <string name="task_modules">Modules</string>
+    <string name="module_memo">Mémo</string>
+    <string name="module_chronometer">Chronomètre</string>
+    <string name="module_timer">Timer préparé</string>
+    <string name="module_media">Média</string>
+    <string name="error_empty_name">Veuillez saisir un nom pour la routine.</string>
+
+    <!-- Execution -->
+    <string name="running_routine_title">Routine en cours</string>
+    <string name="task_finish">Terminer</string>
+    <string name="task_skip">Passer</string>
+    <string name="task_previous">Précédente</string>
+    <string name="routine_stop">Arrêter</string>
+    <string name="routine_pause">Pause</string>
+    <string name="delay_detected_title">Retard détecté (%1$d min)</string>
+    <string name="delay_keep_schedule">Conserver les horaires</string>
+    <string name="delay_shift_tasks">Décaler les suivantes</string>
+    <string name="stop_routine_title">Arrêter la routine ?</string>
+    <string name="stop_routine_message">La progression actuelle sera enregistrée comme arrêtée dans l’historique.</string>
+    <string name="routine_completed_title">Routine terminée !</string>
+    <string name="upcoming_tasks">Tâches suivantes</string>
+    <string name="no_active_execution">Aucune routine en cours</string>
+    <string name="no_active_execution_hint">Lancez une routine depuis l’accueil ou vos routines pour la suivre ici.</string>
+
+    <!-- History & Stats -->
+    <string name="history_title">Historique &amp; Statistiques</string>
+    <string name="stat_completed_routines">Routines terminées</string>
+    <string name="stat_completed_tasks">Tâches validées</string>
+    <string name="stat_completion_rate">Taux de réalisation</string>
+    <string name="chart_planned_vs_actual">Prévu vs réel (minutes)</string>
+    <string name="daily_journal">Journal quotidien</string>
+    <string name="clear_history">Effacer l’historique</string>
+    <string name="clear_history_message">Toutes les exécutions enregistrées seront définitivement supprimées.</string>
+    <string name="empty_history_title">Aucun historique</string>
+    <string name="empty_history_subtitle">Vos routines terminées apparaîtront ici automatiquement.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="settings_dynamic_color">Couleurs dynamiques (Android 12+)</string>
+    <string name="settings_palette">Palette d’accent</string>
+    <string name="settings_time_format">Format d’heure</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_defaults">Comportement par défaut</string>
+    <string name="settings_sound_default">Son de notification</string>
+    <string name="settings_vibration_default">Vibration par défaut</string>
+    <string name="settings_confirm_stop">Confirmer avant d’arrêter</string>
+    <string name="settings_save_history">Enregistrer l’historique</string>
+    <string name="settings_auto_advance">Avance automatique en fin de durée</string>
+    <string name="settings_rest_days">Jours de repos globaux</string>
+    <string name="settings_permissions">Autorisations Android</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_exact_alarms">Alarmes exactes</string>
+    <string name="perm_granted">Accordée</string>
+    <string name="perm_denied">Non accordée</string>
+    <string name="perm_request">Autoriser</string>
+    <string name="perm_battery_note">Sur certains appareils (Samsung, Xiaomi, OnePlus…), désactivez l’optimisation de batterie pour Rootine afin d’éviter que les rappels soient retardés.</string>
+    <string name="settings_backup">Sauvegarde locale (JSON)</string>
+    <string name="export_json">Exporter JSON</string>
+    <string name="import_json">Importer JSON</string>
+
+    <!-- Notifications -->
+    <string name="channel_routines_name">Routines</string>
+    <string name="channel_routines_desc">Alertes de début, tâches et fin de routine</string>
+    <string name="channel_timers_name">Timers de tâche</string>
+    <string name="channel_timers_desc">Alertes haute priorité lorsqu’un timer préparé se termine</string>
+    <string name="channel_active_name">Routine en cours</string>
+    <string name="channel_active_desc">Suivi discret pendant l’exécution d’une routine</string>
+    <string name="notif_initial_delay">Première tâche dans %1$d min.</string>
+    <string name="notif_time_for">Il est temps de : %1$s</string>
+    <string name="notif_action_finish">Terminer</string>
+    <string name="notif_action_memo">Ouvrir le mémo</string>
+    <string name="notif_action_chrono">Ouvrir le chronomètre</string>
+    <string name="notif_action_timer">Lancer le timer</string>
+    <string name="notif_action_media">Ouvrir le média</string>
+    <string name="notif_routine_done">Routine terminée : %1$d/%2$d tâches · Réel %3$d min (prévu %4$d min)</string>
+    <string name="notif_timer_finished">Timer terminé : %1$s</string>
+
+    <!-- Shortcuts -->
+    <string name="shortcut_new_routine">Nouvelle routine</string>
+    <string name="shortcut_active_routine">Routine en cours</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Affiche votre prochaine routine Rootine et son heure de démarrage.</string>
+    <string name="widget_empty_title">Aucune routine</string>
+    <string name="widget_empty_subtitle">Appuyez pour ouvrir Rootine</string>
+    <string name="widget_next_prefix">Prochaine routine</string>
+
+    <!-- Header surfaces -->
+    <string name="settings_header_surface">Surface de l’en-tête</string>
+    <string name="surface_snow">Neige</string>
+    <string name="surface_maze">Labyrinthe</string>
+    <string name="surface_circuit">Circuit</string>
+    <string name="surface_code_rain">Pluie de code</string>
+    <string name="surface_still">Immobile</string>
+
+    <!-- Language picker & sounds -->
+    <string name="language_search_hint">Rechercher une langue…</string>
+    <string name="language_sheet_subtitle">%1$d langues disponibles</string>
+    <string name="language_no_results">Aucune langue trouvée</string>
+    <string name="language_changed_toast">Langue : %1$s</string>
+    <string name="sound_default">Défaut</string>
+    <string name="sound_chime">Carillon</string>
+    <string name="sound_silent">Silencieux</string>
+    <string name="hero_status_active">Actif</string>
+    <string name="hero_status_paused">Pause</string>
+    <string name="hero_status_now">Maintenant</string>
+    <string name="hero_status_in_min">dans %1$dm</string>
+    <string name="hero_status_in_hm">dans %1$dh%2$s</string>
+    <string name="hero_tasks_count">%1$d tâches</string>
+    <string name="hero_empty_meta">0 routine · Appuyez pour créer</string>
+    <string name="hero_rest_day_caps">REPOS</string>
+</resources>
