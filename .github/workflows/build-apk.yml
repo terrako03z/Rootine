@@ -267,6 +267,8 @@ jobs:
             echo "body<<EOF"
             if [ -n "$INPUT_NOTES" ]; then
               printf '%s\n' "$INPUT_NOTES"
+            elif [ "$TAG" = "v1.5.1" ]; then
+              printf '%s\n' "Fixed blank launcher icon on the home screen and enabled full Material You dynamic color / themed icon support with a dedicated transparent monochrome layer."
             elif [ "$TAG" = "v1.5.0" ]; then
               printf '%s\n' "Changed package ID to com.rootine.tko, renamed APK to Rootine.apk, updated language picker interface (removed flags), and added README.md."
             elif [ "$TAG" = "v1.4.5" ]; then
