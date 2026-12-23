@@ -209,4 +209,8 @@
     <string name="updates_up_to_date_with_tag">Up to date · Latest GitHub release: %1$s</string>
     <string name="updates_no_releases_yet">No releases published on GitHub yet.</string>
     <string name="updates_open_releases_page">View releases on GitHub</string>
+    <string name="updates_signature_mismatch">This APK is signed with a different key than the installed app. Export your routines to JSON in Settings, uninstall Rootine once, then install this APK so all future updates work in place.</string>
+    <string name="updates_downgrade">This APK (code %1$d) is older than the installed version (code %2$d). Android blocks downgrades.</string>
+    <string name="updates_invalid_apk">The downloaded APK file is invalid or incomplete.</string>
+    <string name="updates_try_anyway">Try anyway</string>
 </resources>

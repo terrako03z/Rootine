@@ -75,6 +75,7 @@ import com.rootine.app.ui.screens.RoutineDetailScreen
 import com.rootine.app.ui.screens.RoutineEditorScreen
 import com.rootine.app.ui.screens.RoutinesListScreen
 import com.rootine.app.ui.screens.SettingsScreen
+import com.rootine.app.update.ApkCompatibility
 import com.rootine.app.update.AppUpdater
 import com.rootine.app.update.UpdateState
 import kotlinx.serialization.Serializable
@@ -594,29 +595,52 @@ fun RootineAppScaffold(
                     Text(stringResource(R.string.updates_available_title, state.release.tagName))
                 },
                 text = {
-                    Text(
-                        text = if (canInstall) {
+                    val message = when (val compat = state.compatibility) {
+                        is ApkCompatibility.SignatureMismatch ->
+                            stringResource(R.string.updates_signature_mismatch)
+                        is ApkCompatibility.Downgrade ->
+                            stringResource(R.string.updates_downgrade, compat.apkCode, compat.installedCode)
+                        is ApkCompatibility.InvalidPackage ->
+                            stringResource(R.string.updates_invalid_apk)
+                        is ApkCompatibility.Compatible -> if (canInstall) {
                             state.release.notes.ifBlank { stringResource(R.string.updates_install_now) }
                         } else {
                             stringResource(R.string.updates_permission_needed)
-                        },
+                        }
+                    }
+                    Text(
+                        text = message,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = {
-                        if (AppUpdater.canRequestPackageInstalls(context)) {
-                            AppUpdater.launchApkInstaller(context, state.apkFile)
-                        } else {
-                            AppUpdater.openInstallUnknownAppsSettings(context)
+                    when (state.compatibility) {
+                        is ApkCompatibility.InvalidPackage -> {
+                            TextButton(onClick = {
+                                AppUpdater.openReleasePage(context, state.release.htmlUrl)
+                            }) {
+                                Text(stringResource(R.string.updates_open_github))
+                            }
                         }
-                    }) {
-                        Text(
-                            stringResource(
-                                if (canInstall) R.string.updates_install_now
-                                else R.string.updates_authorize_install
-                            )
-                        )
+                        else -> {
+                            TextButton(onClick = {
+                                if (AppUpdater.canRequestPackageInstalls(context)) {
+                                    AppUpdater.launchApkInstaller(context, state.apkFile)
+                                } else {
+                                    AppUpdater.openInstallUnknownAppsSettings(context)
+                                }
+                            }) {
+                                Text(
+                                    stringResource(
+                                        when {
+                                            !canInstall -> R.string.updates_authorize_install
+                                            state.compatibility is ApkCompatibility.Compatible -> R.string.updates_install_now
+                                            else -> R.string.updates_try_anyway
+                                        }
+                                    )
+                                )
+                            }
+                        }
                     }
                 },
                 dismissButton = {

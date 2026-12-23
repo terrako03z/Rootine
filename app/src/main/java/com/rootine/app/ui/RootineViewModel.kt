@@ -318,8 +318,11 @@ class RootineViewModel(application: Application) : AndroidViewModel(application)
                 _updateState.value = UpdateState.Downloading(release, progress)
             }
             result.onSuccess { file ->
-                _updateState.value = UpdateState.ReadyToInstall(release, file)
-                if (AppUpdater.canRequestPackageInstalls(context)) {
+                val compatibility = AppUpdater.inspectApkCompatibility(context, file)
+                _updateState.value = UpdateState.ReadyToInstall(release, file, compatibility)
+                if (compatibility is com.rootine.app.update.ApkCompatibility.Compatible &&
+                    AppUpdater.canRequestPackageInstalls(context)
+                ) {
                     AppUpdater.launchApkInstaller(context, file)
                 }
             }.onFailure { err ->

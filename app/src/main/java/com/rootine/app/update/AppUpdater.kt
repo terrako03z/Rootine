@@ -2,6 +2,7 @@ package com.rootine.app.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -16,6 +17,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 object AppUpdateConfig {
     const val GITHUB_OWNER = "terrako03z"
@@ -61,13 +63,24 @@ data class UpdateCheckResult(
     val currentVersion: String
 )
 
+sealed interface ApkCompatibility {
+    data object Compatible : ApkCompatibility
+    data object SignatureMismatch : ApkCompatibility
+    data class Downgrade(val apkCode: Long, val installedCode: Long) : ApkCompatibility
+    data object InvalidPackage : ApkCompatibility
+}
+
 sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data class UpToDate(val latestTag: String?) : UpdateState
     data class Available(val release: AppReleaseInfo) : UpdateState
     data class Downloading(val release: AppReleaseInfo, val progress: Float) : UpdateState
-    data class ReadyToInstall(val release: AppReleaseInfo, val apkFile: File) : UpdateState
+    data class ReadyToInstall(
+        val release: AppReleaseInfo,
+        val apkFile: File,
+        val compatibility: ApkCompatibility = ApkCompatibility.Compatible
+    ) : UpdateState
     data class Error(val message: String) : UpdateState
 }
 
@@ -252,6 +265,51 @@ object AppUpdater {
             }
             runCatching { context.startActivity(intent) }
         }
+    }
+
+    fun inspectApkCompatibility(context: Context, apkFile: File): ApkCompatibility {
+        return runCatching {
+            val pm = context.packageManager
+            val flags = PackageManager.PackageInfoFlags.of(
+                PackageManager.GET_SIGNING_CERTIFICATES.toLong()
+            )
+            val installedInfo = pm.getPackageInfo(context.packageName, flags)
+            val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
+                ?: return ApkCompatibility.InvalidPackage
+
+            if (archiveInfo.packageName != context.packageName) {
+                return ApkCompatibility.InvalidPackage
+            }
+
+            val installedCode = installedInfo.longVersionCode
+            val apkCode = archiveInfo.longVersionCode
+            if (apkCode < installedCode) {
+                return ApkCompatibility.Downgrade(apkCode, installedCode)
+            }
+
+            val installedDigests = extractSignerSha256(installedInfo)
+            val archiveDigests = extractSignerSha256(archiveInfo)
+            if (installedDigests.isNotEmpty() && archiveDigests.isNotEmpty() &&
+                installedDigests.intersect(archiveDigests).isEmpty()
+            ) {
+                return ApkCompatibility.SignatureMismatch
+            }
+
+            ApkCompatibility.Compatible
+        }.getOrDefault(ApkCompatibility.Compatible)
+    }
+
+    private fun extractSignerSha256(info: android.content.pm.PackageInfo): Set<String> {
+        val signingInfo = info.signingInfo ?: return emptySet()
+        val signers = if (signingInfo.hasMultipleSigners()) {
+            signingInfo.apkContentsSigners
+        } else {
+            signingInfo.signingCertificateHistory ?: signingInfo.apkContentsSigners
+        }
+        val md = MessageDigest.getInstance("SHA-256")
+        return signers.map { sig ->
+            md.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
     }
 
     fun launchApkInstaller(context: Context, apkFile: File) {

@@ -209,4 +209,8 @@
     <string name="updates_up_to_date_with_tag">À jour · Dernière release GitHub : %1$s</string>
     <string name="updates_no_releases_yet">Aucune release publiée sur GitHub pour le moment.</string>
     <string name="updates_open_releases_page">Voir les releases sur GitHub</string>
+    <string name="updates_signature_mismatch">Signature différente de l’application installée. Exportez vos routines en JSON dans Paramètres, désinstallez Rootine une seule fois, puis réinstallez ce nouvel APK : toutes les mises à jour suivantes se feront sans désinstaller.</string>
+    <string name="updates_downgrade">Cet APK (code %1$d) est plus ancien que la version installée (code %2$d). Android bloque les retours en arrière.</string>
+    <string name="updates_invalid_apk">Le fichier APK téléchargé est invalide ou incomplet.</string>
+    <string name="updates_try_anyway">Essayer quand même</string>
 </resources>

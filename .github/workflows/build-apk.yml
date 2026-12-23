@@ -47,6 +47,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BUMP_TYPE: ${{ inputs.bump }}
           INPUT_TAG: ${{ inputs.release_tag }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           git fetch --tags --force || true
           python3 - <<'PY'
@@ -60,6 +61,7 @@ jobs:
           vn_match = re.search(r'(versionName\s*=\s*")([^"]+)(")', content)
           gradle_code = int(vc_match.group(2)) if vc_match else 1
           gradle_ver = vn_match.group(2) if vn_match else "1.0"
+          run_number = int(os.environ.get("RUN_NUMBER") or "1")
 
           def parse_nums(s):
               m = re.search(r'(\d+(?:\.\d+)*)', s or "")
@@ -75,7 +77,6 @@ jobs:
                       return av - bv
               return 0
 
-          # Find highest existing v* tag on GitHub
           tags_raw = subprocess.check_output(["git", "tag", "-l", "v*"], text=True).splitlines()
           best_tag = None
           for t in tags_raw:
@@ -89,25 +90,16 @@ jobs:
           input_tag = (os.environ.get("INPUT_TAG") or "").strip()
 
           new_ver = gradle_ver
-          new_code = gradle_code
-          should_patch_gradle = False
-
           if ref.startswith("refs/tags/v"):
               tag = ref.replace("refs/tags/", "", 1)
               nums = parse_nums(tag)
               if nums:
-                  tag_ver = ".".join(str(x) for x in nums)
-                  if tag_ver != gradle_ver:
-                      new_ver = tag_ver
-                      new_code = max(gradle_code + 1, gradle_code)
-                      should_patch_gradle = True
+                  new_ver = ".".join(str(x) for x in nums)
           elif input_tag:
               tag = input_tag if input_tag.startswith("v") else f"v{input_tag}"
               nums = parse_nums(tag)
               if nums:
                   new_ver = ".".join(str(x) for x in nums)
-                  new_code = gradle_code + 1
-                  should_patch_gradle = True
           elif event_name == "workflow_dispatch" and bump != "none":
               base_ver = gradle_ver
               if best_tag and cmp_ver(best_tag, base_ver) > 0:
@@ -116,21 +108,20 @@ jobs:
               if bump == "major":
                   new_nums = [nums[0] + 1, 0]
               else:
-                  # patch: bump last component (1.3 -> 1.4, or 1.3.1 -> 1.3.2)
                   new_nums = nums[:-1] + [nums[-1] + 1]
               new_ver = ".".join(str(x) for x in new_nums)
-              new_code = max(gradle_code + 1, len(tags_raw) + 1)
               tag = f"v{new_ver}"
-              should_patch_gradle = True
           else:
               tag = f"v{gradle_ver}"
 
-          if should_patch_gradle:
-              content = re.sub(r'(versionCode\s*=\s*)\d+', rf'\g<1>{new_code}', content, count=1)
-              content = re.sub(r'(versionName\s*=\s*")[^"]+(")', rf'\g<1>{new_ver}\g<2>', content, count=1)
-              with open(gradle_path, "w", encoding="utf-8") as f:
-                  f.write(content)
-              print(f"Patched app/build.gradle.kts -> versionName={new_ver}, versionCode={new_code}")
+          # Always guarantee a strictly increasing versionCode across every CI build
+          # so Android never rejects an in-place update as a downgrade or duplicate code.
+          new_code = max(gradle_code, run_number + 10)
+
+          content = re.sub(r'(versionCode\s*=\s*)\d+', rf'\g<1>{new_code}', content, count=1)
+          content = re.sub(r'(versionName\s*=\s*")[^"]+(")', rf'\g<1>{new_ver}\g<2>', content, count=1)
+          with open(gradle_path, "w", encoding="utf-8") as f:
+              f.write(content)
 
           print(f"Resolved release tag: {tag} (versionName={new_ver}, versionCode={new_code})")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
@@ -187,22 +178,31 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Prepare signing keystores
+      - name: Prepare consistent signing keystore
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -f debug.keystore.base64 ]; then
-            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
-          elif [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v -storetype PKCS12 \
-              -keystore debug.keystore -storepass android \
-              -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > my-upload-key.jks
+            echo "use_release=true" >> "$GITHUB_OUTPUT"
+            echo "Using persistent upload keystore (release)."
+            keytool -list -v -keystore my-upload-key.jks -storepass "$STORE_PASSWORD" | grep -E 'Alias|SHA256:' | head -n 4 || true
+          else
+            if [ ! -f debug.keystore.base64 ]; then
+              echo "::error::debug.keystore.base64 is missing! Refusing to generate a random signing key that would break in-place updates."
+              exit 1
+            fi
+            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+            if [ ! -s debug.keystore ]; then
+              echo "::error::Failed to decode debug.keystore.base64."
+              exit 1
+            fi
+            echo "use_release=false" >> "$GITHUB_OUTPUT"
+            echo "Using persistent debug.keystore.base64 (matches AI Studio signature)."
+            keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'Alias|SHA256:'
           fi
 
       - name: Build APK
@@ -210,6 +210,7 @@ jobs:
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          USE_RELEASE: ${{ steps.signing.outputs.use_release }}
         run: |
           if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x gradlew
@@ -218,18 +219,26 @@ jobs:
             GRADLE_CMD="gradle"
           fi
 
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]] && [ -f my-upload-key.jks ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+          if [ "$USE_RELEASE" = "true" ]; then
             echo "Building signed release APK..."
             $GRADLE_CMD :app:assembleRelease --no-daemon --stacktrace
             cp app/build/outputs/apk/release/app-release.apk Rootine-android15.apk
             echo "apk_variant=release" >> "$GITHUB_OUTPUT"
           else
-            echo "Building signed debug APK (matches AI Studio debug keystore)..."
+            echo "Building signed debug APK (persistent keystore)..."
             $GRADLE_CMD :app:assembleDebug --no-daemon --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk Rootine-android15.apk
             echo "apk_variant=debug" >> "$GITHUB_OUTPUT"
           fi
           ls -lh Rootine-android15.apk
+
+      - name: Verify APK signature fingerprint
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs Rootine-android15.apk | grep -E 'Signer #1|SHA-256' || true
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
